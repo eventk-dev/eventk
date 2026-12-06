@@ -41,11 +41,14 @@ public fun CoroutineScope.launchListener(
                         }
                         observer.envelopeCompleted(eventListener, envelope)
                         if (retry > 0) retry = 0
-                    } catch (e: RuntimeException) {
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         throw EnvelopeCollectionException(envelope, e)
                     }
                 }
-        } catch (e: RuntimeException) {
+        } catch (e: Exception) {
+            // Catch broadly, as a checked exception (e.g. a JDBC SQLException) escaping here would
+            // otherwise end this coroutine for good, silently stopping the listener with no retry.
             if (e is CancellationException) throw e
             val backoff = backoff.backoff(++retry)
             when (e) {
@@ -92,11 +95,14 @@ public fun CoroutineScope.launchBatchListener(
                         }
                         observer.batchCompleted(eventListener, envelopes)
                         if (retry > 0) retry = 0
-                    } catch (e: RuntimeException) {
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         throw BatchCollectionException(envelopes, e)
                     }
                 }
-        } catch (e: RuntimeException) {
+        } catch (e: Exception) {
+            // Catch broadly, as a checked exception (e.g. a JDBC SQLException) escaping here would
+            // otherwise end this coroutine for good, silently stopping the listener with no retry.
             if (e is CancellationException) throw e
             val backoff = backoff.backoff(++retry)
             when (e) {
